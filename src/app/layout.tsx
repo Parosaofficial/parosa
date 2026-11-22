@@ -39,11 +39,26 @@ const notoDev = localFont({
   display: "swap",
 });
 
+const DESCRIPTION =
+  "Parosa is the digital QR menu, table ordering and billing app for Indian restaurants, dhabas and cafés — WhatsApp bills, kitchen display, loyalty stamp cards and table booking. 0% commission.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.parosa.food"),
   // Each page sets its own title; the tab reads e.g. "Orders & Bills · Parosa".
   title: { default: "Parosa — QR menus & billing for Indian restaurants", template: "%s · Parosa" },
-  description:
-    "स्वाद में देसीपन, मेन्यू में पहचान — the QR menu with a heritage heart.",
+  description: DESCRIPTION,
+  applicationName: "Parosa",
+  keywords: ["QR menu", "digital menu", "restaurant QR code menu", "restaurant billing software", "table ordering", "kitchen display system", "restaurant loyalty program", "table booking", "dhaba", "cafe", "India"],
+  openGraph: {
+    type: "website",
+    siteName: "Parosa",
+    url: "https://www.parosa.food",
+    title: "Parosa — QR menus & billing for Indian restaurants",
+    description: DESCRIPTION,
+    locale: "en_IN",
+  },
+  twitter: { card: "summary_large_image", title: "Parosa — QR menus & billing for Indian restaurants", description: DESCRIPTION },
+  robots: { index: true, follow: true },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -29,6 +29,7 @@ export function LegalShell({
             <span><b>परोसा</b><i>PAROSA</i></span>
           </Link>
           <nav className="lgl-navlinks">
+            <Link href="/pricing">Pricing</Link>
             <Link href="/terms">Terms</Link>
             <Link href="/privacy">Privacy</Link>
             <Link href="/delete">Delete account</Link>

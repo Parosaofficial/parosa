@@ -23,7 +23,7 @@ import "./signup.css";
  */
 type Step = 0 | 1;
 const PATHS = ["/signup", "/signup/details"] as const;
-const TITLES = ["Create your account", "Your restaurant's details"];
+const TITLES = ["Sign Up", "Your restaurant's details"];
 // old 3-step links (/signup/address, /signup/logo) land on the details screen
 const stepOf = (path: string): Step => (path === "/signup" ? 0 : 1);
 

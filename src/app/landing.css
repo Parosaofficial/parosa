@@ -286,3 +286,4 @@
 .lp-cmp-more span{display:inline-block;transition:transform .2s}
 .lp-cmp-more[aria-expanded="true"] span{transform:rotate(180deg)}
 .lp-cmp-more:focus-visible{outline:2px solid var(--m);outline-offset:-4px}
+.lp-planlead{color:var(--ink2);font-size:17px;margin:10px auto 0;max-width:620px}

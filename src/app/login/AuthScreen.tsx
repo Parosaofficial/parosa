@@ -41,7 +41,7 @@ const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
  */
 type Screen = "signin" | "staff" | "reset";
 const PATHS: Record<Screen, string> = { signin: "/login", staff: "/login/staff", reset: "/login/reset" };
-const TITLES: Record<Screen, string> = { signin: "Sign in", staff: "Staff login", reset: "Reset your password" };
+const TITLES: Record<Screen, string> = { signin: "Login", staff: "Staff login", reset: "Reset your password" };
 const screenOf = (path: string): Screen => (path === PATHS.staff ? "staff" : path === PATHS.reset ? "reset" : "signin");
 
 export default function AuthScreen() {

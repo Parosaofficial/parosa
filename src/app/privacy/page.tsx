@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalShell, SUPPORT_EMAIL } from "@/components/LegalShell";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export const metadata: Metadata = { title: "Privacy Policy", description: "What Parosa stores, why, who can see it and how to delete it.", alternates: { canonical: "/privacy" } };
 
 export default function Privacy() {
   return (

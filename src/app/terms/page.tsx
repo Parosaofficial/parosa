@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalShell, SUPPORT_EMAIL } from "@/components/LegalShell";
 
-export const metadata: Metadata = { title: "Terms of Service" };
+export const metadata: Metadata = { title: "Terms of Service", description: "The terms for using Parosa's QR menu, ordering and billing service.", alternates: { canonical: "/terms" } };
 
 export default function Terms() {
   return (

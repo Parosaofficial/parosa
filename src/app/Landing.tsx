@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Seal } from "@/components/Logo";
-import { COMPARE, COMPARE_FIRST, PLANS } from "@/lib/plans";
+import { PricingSection } from "./PricingSection";
 import "./landing.css";
 
 /* ------------------------------------------------------------------ content */
@@ -82,7 +82,7 @@ function Icon({ children, size = 22 }: { children: ReactNode; size?: number }) {
 const Arrow = () => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 const Tick = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
-function Brand() {
+export function Brand() {
   return (
     <span className="lp-brand">
       <Seal size={44} />
@@ -119,8 +119,6 @@ function Video({ id }: { id: string }) {
 /* ------------------------------------------------------------------ page */
 
 export function Landing() {
-  const [yearly, setYearly] = useState(false);
-  const [allRows, setAllRows] = useState(false);
   const [faq, setFaq] = useState<number | null>(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -322,54 +320,8 @@ export function Landing() {
         </section>
       )}
 
-      {/* ---------------- pricing ---------------- */}
-      <section className="lp-sec alt" id="pricing">
-        <div className="lp-wrap">
-          <div className="lp-center" data-reveal>
-            <div className="lp-eyebrow">Pricing</div>
-            <h2 className="lp-h2">Simple, transparent pricing</h2>
-            <div className="lp-toggle" role="tablist" aria-label="Billing period">
-              <button role="tab" aria-selected={!yearly} className={!yearly ? "on" : ""} onClick={() => setYearly(false)}>Monthly</button>
-              <button role="tab" aria-selected={yearly} className={yearly ? "on" : ""} onClick={() => setYearly(true)}>Yearly <em>2 months free</em></button>
-            </div>
-          </div>
-          <div className="lp-founder" data-reveal>🎉 Founding offer: the first 100 restaurants keep their price <b>for life</b></div>
-          <div className="lp-plans">
-            {PLANS.map((p) => (
-              <div key={p.id} className={`lp-plan${p.popular ? " pop" : ""}`} data-reveal>
-                {p.popular && <span className="badge">Most popular</span>}
-                <div className="pn">{p.name}</div>
-                <div className="pt">{p.blurb}</div>
-                <div className="pp"><b>₹{(yearly ? p.yearly : p.price).toLocaleString("en-IN")}</b><span>{yearly ? "/year" : "/month"} + GST</span></div>
-                <div className="pb">{yearly ? `You save ₹${(p.price * 12 - p.yearly).toLocaleString("en-IN")}` : "billed monthly"}</div>
-                <ul>
-                  {p.includes.map((f) => <li key={f}><Tick />{f}</li>)}
-                  {p.coming?.map((f) => <li key={f} className="soon"><Tick />{f}<em>Coming soon</em></li>)}
-                </ul>
-                <Link href="/signup" className={`lp-btn ${p.popular ? "white" : "outline"} block`}>Start free trial</Link>
-              </div>
-            ))}
-          </div>
-          <p className="lp-planfoot">14-day free trial with every feature · 0% commission on every plan · prices per outlet</p>
-
-          <div className="lp-compare" data-reveal>
-            <div className="lp-cmp-h">Compare plans</div>
-            <div className="lp-cmp-scroll">
-              <table>
-                <thead><tr><th scope="col">Feature</th>{PLANS.map((p) => <th key={p.id} scope="col">{p.name}</th>)}</tr></thead>
-                <tbody>
-                  {COMPARE.slice(0, allRows ? COMPARE.length : COMPARE_FIRST).map((r) => (
-                    <tr key={r.label}><th scope="row">{r.label}</th>{r.cells.map((c, i) => <td key={i} className={c === "✓" ? "y" : c === "—" ? "n" : ""}>{c}</td>)}</tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <button className="lp-cmp-more" aria-expanded={allRows} onClick={() => setAllRows((v) => !v)}>
-              {allRows ? "Show fewer" : "View all features"} <span aria-hidden="true">↓</span>
-            </button>
-          </div>
-        </div>
-      </section>
+      {/* ---------------- pricing (shared with /pricing) ---------------- */}
+      <PricingSection />
 
       {/* ---------------- FAQ ---------------- */}
       <section className="lp-sec" id="faq">
@@ -409,6 +361,7 @@ export function Landing() {
           <button className="lp-home" onClick={() => go("home")} aria-label="Back to top"><Brand /></button>
           <nav className="lp-flinks" aria-label="Footer">
             {NAV.map((n) => <button key={n.id} onClick={() => go(n.id)}>{n.label}</button>)}
+            <Link href="/pricing">Plans &amp; pricing</Link>
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
             <Link href="/delete">Delete account</Link>
