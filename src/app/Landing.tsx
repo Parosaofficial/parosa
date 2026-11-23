@@ -56,9 +56,9 @@ const STEPS: { t: string; s: string; icon: ReactNode }[] = [
 ];
 
 const FRAMES = [
-  { src: "/landing/frames/restaurant.webp", label: "Restaurants" },
-  { src: "/landing/frames/dhaba.webp", label: "Dhabas" },
-  { src: "/landing/frames/cafe.webp", label: "Cafés" },
+  { src: "/landing/frames/restaurant-2026.webp", label: "Restaurants" },
+  { src: "/landing/frames/dhaba-2026.webp", label: "Dhabas" },
+  { src: "/landing/frames/cafe-2026.webp", label: "Cafés" },
 ];
 
 const FAQS = [
@@ -291,7 +291,7 @@ export function Landing() {
           <div className="lp-frames">
             {FRAMES.map((f) => (
               <figure key={f.label} className="lp-frame" data-reveal>
-                <Image src={f.src} alt={f.label} width={330} height={408} sizes="(max-width: 700px) 92vw, 380px" />
+                <Image src={f.src} alt={f.label} width={760} height={950} sizes="(max-width: 700px) 92vw, 380px" />
                 <figcaption>{f.label}</figcaption>
               </figure>
             ))}

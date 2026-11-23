@@ -24,13 +24,13 @@ export function PricingSection({ page = false }: { page?: boolean }) {
         <div className="lp-center" data-reveal>
           <div className="lp-eyebrow">Pricing</div>
           <Title className="lp-h2">Simple, transparent pricing</Title>
-          {page && <p className="lp-planlead">One flat monthly fee per outlet. 0% commission on every order, always. Start with a 14-day free trial — no card needed.</p>}
+          {page && <p className="lp-planlead">One flat monthly fee per outlet. 0% commission on every order, always.</p>}
           <div className="lp-toggle" role="tablist" aria-label="Billing period">
             <button role="tab" aria-selected={!yearly} className={!yearly ? "on" : ""} onClick={() => setYearly(false)}>Monthly</button>
             <button role="tab" aria-selected={yearly} className={yearly ? "on" : ""} onClick={() => setYearly(true)}>Yearly <em>2 months free</em></button>
           </div>
         </div>
-        <div className="lp-founder" data-reveal>🎉 Founding offer: the first 100 restaurants keep their price <b>for life</b></div>
+        <div className="lp-founder" data-reveal>🎉 Try every feature free for 14 days — <b>no card needed</b></div>
         <div className="lp-plans">
           {PLANS.map((p) => (
             <div key={p.id} className={`lp-plan${p.popular ? " pop" : ""}`} data-reveal>

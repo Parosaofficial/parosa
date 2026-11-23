@@ -509,7 +509,7 @@ export default function Settings() {
                   );
                 })}
               </div>
-              <p className="set-hint" style={{ margin: "12px 2px 0" }}>0% commission on every plan. Prices are per outlet. Online payment (Razorpay) is coming soon — switching plans here is free until then.</p>
+              <p className="set-hint" style={{ margin: "12px 2px 0" }}>0% commission on every plan. Prices are per outlet. Switching plans here is free for now.</p>
             </div></div>
           )}
 
