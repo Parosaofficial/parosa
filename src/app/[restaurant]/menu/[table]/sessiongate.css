@@ -40,3 +40,4 @@
 .sg-phone input{flex:1;min-width:0;border:none;outline:none;font:inherit;font-size:18px;font-weight:600;color:#24090B;padding:13px 12px 13px 6px;background:transparent}
 .sg-err{margin:0;color:#B4231C;font-size:14px;font-weight:600}
 .sg-fine{margin:2px 0 0;font-size:12px;color:#8B7476;line-height:1.4}
+.sg-closing{margin:10px 0 0;font-size:13px;color:#7A6A6B}

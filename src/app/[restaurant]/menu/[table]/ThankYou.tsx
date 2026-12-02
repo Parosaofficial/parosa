@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { StampStrip } from "@/components/MenuStamp";
 import { getPublicCard } from "@/lib/loyalty";
-import { sessionBill, type SessionBill } from "@/lib/tables";
+import { sessionBill, sessionStatus, type SessionBill } from "@/lib/tables";
 import { listenLive } from "@/lib/live";
 import "./thankyou.css";
 
@@ -55,6 +55,18 @@ export function ThankYou({ restaurantName, tableTitle, sessionId, sessionCode, o
     return () => { alive = false; clearInterval(t); };
   }, [view, sessionId, order.no, ping, live]);
 
+  // the waiter looking after this table (0023: given automatically on the first order)
+  const [waiter, setWaiter] = useState<string | null>(null);
+  useEffect(() => {
+    if (!sessionId) return;
+    let alive = true;
+    const load = () => sessionStatus(sessionId).then((s) => { if (alive && s) setWaiter(s.waiter_name ?? null); });
+    load();
+    // a waiter may come on duty a little later — keep checking until one is set
+    const t = waiter ? null : setInterval(load, live ? 60000 : 15000);
+    return () => { alive = false; if (t) clearInterval(t); };
+  }, [sessionId, ping, live, waiter]);
+
   // keep the bill fresh while it's open (another phone at the table may order)
   useEffect(() => {
     if (view !== "bill" || !sessionId) return;
@@ -98,6 +110,7 @@ export function ThankYou({ restaurantName, tableTitle, sessionId, sessionCode, o
               : kitchen === "cooking" ? "👨‍🍳 The kitchen is cooking your order"
               : "✓ The kitchen has your order"}
           </p>
+          {waiter && <p className="ty-waiter" role="status"><span aria-hidden="true">👤</span> <b>{waiter}</b> is looking after your table</p>}
 
           <div className="ty-acts">
             <button className="ty-act" onClick={onAddMore}>

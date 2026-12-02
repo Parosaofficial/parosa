@@ -164,7 +164,8 @@ export function Floor({ restaurant, orders }: { restaurant: Restaurant; orders: 
       {r.session ? (
         <>
           <span className="sid">#{r.session.code} · {r.session.phones} {r.session.phones === 1 ? "phone" : "phones"}</span>
-          <span className="kv">{r.bill ? rupees(r.bill) : "No order yet"} · {waiterName(r.session.waiter_id) ?? <em>Assign waiter</em>}</span>
+          <span className="kv">{r.bill ? rupees(r.bill) : "No order yet"}</span>
+          <span className="wt">{waiterName(r.session.waiter_id) ? <>👤 {waiterName(r.session.waiter_id)}</> : <em>Assign waiter</em>}</span>
         </>
       ) : (
         <span className="kv">{r.t.kind}{r.t.seats ? ` · ${r.t.seats} seats` : ""}</span>

@@ -213,7 +213,7 @@ export function SessionGate({ ui, restaurantName, reviewUrl, stamp }: { ui: Ui; 
   const where = ui.tableName ?? "your table";
   const km = ui.distance >= 1000 ? `${(ui.distance / 1000).toFixed(1)} km` : `${ui.distance} m`;
   // until the guest is confirmed at the table, nothing of the menu shows through
-  const solid = phase !== "joined" && phase !== "paid";
+  const solid = phase !== "joined";
 
   return (
     <div className={`sg-wrap${solid ? " solid" : ""}`} role="dialog" aria-modal="true" aria-label="Table check">
@@ -289,23 +289,54 @@ export function SessionGate({ ui, restaurantName, reviewUrl, stamp }: { ui: Ui; 
           </>
         )}
 
-        {phase === "paid" && (
-          <>
-            <span className="sg-ic ok" aria-hidden="true">✓</span>
-            <h2>Bill paid — thank you!</h2>
-            <p className="sg-sub">We hope to see you again soon.</p>
-            {stamp}
-            {reviewUrl && (
-              <div className="sg-rate">
-                <b>How was your meal?</b>
-                <span className="sg-stars" aria-hidden="true">★★★★★</span>
-                <a className="sg-btn" href={reviewUrl} target="_blank" rel="noopener noreferrer">Rate us on Google</a>
-              </div>
-            )}
-            <button className="sg-link" onClick={ui.reset}>Start a new order</button>
-          </>
-        )}
+        {phase === "paid" && <PaidScreen restaurantName={restaurantName} reviewUrl={reviewUrl} stamp={stamp} />}
       </div>
     </div>
+  );
+}
+
+const CLOSE_AFTER_S = 45; // long enough to tap "Rate us on Google" first
+
+/**
+ * Bill paid: thank the guest, offer the Google review, then close this visit.
+ * Browsers only let a page close itself when a script opened it, so if the tab
+ * stays open the screen turns into a plain "visit closed" card — the menu is
+ * gone and a new scan starts a fresh visit.
+ */
+function PaidScreen({ restaurantName, reviewUrl, stamp }: { restaurantName: string; reviewUrl?: string | null; stamp?: ReactNode }) {
+  const [left, setLeft] = useState(CLOSE_AFTER_S);
+  useEffect(() => {
+    const t = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (left !== 0) return;
+    try { window.close(); } catch { /* not allowed — the closed card shows instead */ }
+  }, [left]);
+
+  if (left === 0) {
+    return (
+      <>
+        <span className="sg-ic ok" aria-hidden="true">✓</span>
+        <h2>Visit closed</h2>
+        <p className="sg-sub">Thank you for dining at {restaurantName}. You can close this page now — scan the QR on your table to order again next time.</p>
+      </>
+    );
+  }
+  return (
+    <>
+      <span className="sg-ic ok" aria-hidden="true">✓</span>
+      <h2>Thank you! Visit again 🙏</h2>
+      <p className="sg-sub">Your bill is paid. We hope you enjoyed your meal at {restaurantName}.</p>
+      {stamp}
+      {reviewUrl && (
+        <div className="sg-rate">
+          <b>How was your meal?</b>
+          <span className="sg-stars" aria-hidden="true">★★★★★</span>
+          <a className="sg-btn" href={reviewUrl} target="_blank" rel="noopener noreferrer">Rate us on Google</a>
+        </div>
+      )}
+      <p className="sg-closing" role="timer">This page closes in {left}s</p>
+    </>
   );
 }

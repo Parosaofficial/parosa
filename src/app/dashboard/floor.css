@@ -78,7 +78,7 @@
 
 /* guest requests (0016) + upcoming bookings */
 .c.call{border-color:#A86B00;background:#A86B00;color:#fff}
-.fl-call{justify-self:center;font-size:11.5px;font-weight:800;border-radius:99px;padding:1px 8px;color:#fff;white-space:nowrap}
+.fl-call{justify-self:center;max-width:100%;font-size:11px;font-weight:800;line-height:1.3;border-radius:10px;padding:2px 7px;color:#fff;white-space:normal;overflow-wrap:anywhere}
 .fl-call.w{background:#A86B00}.fl-call.b{background:#5C0F14}.fl-call.r{background:#6B3FA0}
 .fl-t.alert{border-color:#E9C46A;background:#FFFBF1;animation:fl-ring 1.6s ease-in-out infinite}
 @keyframes fl-ring{50%{box-shadow:0 0 0 4px #E9C46A55}}
@@ -94,6 +94,12 @@
 .fl-zones .sky-slot.fl-t{padding:6px 4px;align-content:start}
 .fl-zones .sky-slot.fl-t:hover{background:#ffffffb3;border-color:#BAD6EE}
 .fl-zones .sky-slot.fl-t .fl-inf{width:100%}
+/* tiles are narrow (~90px): every line wraps inside its box, names are cut with … */
+.fl-t{max-width:100%}
+.fl-inf{min-width:0;max-width:100%;justify-items:center}
+.fl-inf>*{max-width:100%;overflow-wrap:anywhere}
+.fl-inf .st{white-space:normal;line-height:1.3}
+.fl-inf .wt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink)}
 .fl-zones .sky-slot.fl-t.alert{border-color:#E9C46A;background:#FFFBF1}
 .fl-note{margin:0 0 10px;background:#E6F4EC;color:#14532D;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}
 .fl-pin{display:grid;gap:2px;margin:0 0 10px;background:#FDECEA;border:1px solid #F3B4AE;color:#7A1A14;border-radius:10px;padding:10px 12px;font-size:14px}

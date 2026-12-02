@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playChime, primeAudio } from "@/lib/chime";
 import { staffReady, staffServed, type ReadyFood } from "@/lib/kitchen";
-import { staffAcceptSession, staffCallSeen, staffCalls, staffPendingTables, type PendingTable, type StaffCall } from "@/lib/tables";
+import { staffAcceptSession, staffAssignmentSeen, staffAssignments, staffCallSeen, staffCalls, staffPendingTables, type PendingTable, type StaffAssignment, type StaffCall } from "@/lib/tables";
 import type { StaffSession } from "@/lib/types";
 import { listenLive, staffLiveKey } from "@/lib/live";
 import "./waitercalls.css";
@@ -16,6 +16,8 @@ import "./waitercalls.css";
  * Food the kitchen marked Ready shows here too — "T5 food is ready" — until
  * the waiter taps Served. New tables waiting to be accepted (owner setting,
  * 0019) show as "T5 new guests — Accept".
+ * Tables given to this waiter (0023 — automatically on the first order, or by
+ * the owner) show as "You're assigned to T5 · order #123" until Got it.
  */
 
 const POLL_MS = 7000;       // without live updates
@@ -26,19 +28,22 @@ export function WaiterCalls({ staff }: { staff: StaffSession }) {
   const [calls, setCalls] = useState<StaffCall[]>([]);
   const [food, setFood] = useState<ReadyFood[]>([]);
   const [pending, setPending] = useState<PendingTable[]>([]);
+  const [mine, setMine] = useState<StaffAssignment[]>([]);
   const [live, setLive] = useState(false);
   const [busy, setBusy] = useState("");
   const seen = useRef<Set<string> | null>(null);
 
   const load = useCallback(async () => {
-    const [list, ready, waiting] = await Promise.all([
+    const [list, ready, waiting, given] = await Promise.all([
       staffCalls(staff.restaurant_id, staff.code, staff.staff_id), staffReady(staff),
       staffPendingTables(staff.restaurant_id, staff.code, staff.staff_id),
+      staffAssignments(staff.restaurant_id, staff.code, staff.staff_id), // also marks this phone on duty
     ]);
     setCalls(list);
     setFood(ready);
     setPending(waiting);
-    const keys = new Set([...list.map((c) => c.session_id + c.called_at), ...ready.map((f) => "food" + f.order_id + f.ready_at), ...waiting.map((p) => "new" + p.session_id)]);
+    setMine(given);
+    const keys = new Set([...list.map((c) => c.session_id + c.called_at), ...ready.map((f) => "food" + f.order_id + f.ready_at), ...waiting.map((p) => "new" + p.session_id), ...given.map((a) => "mine" + a.id)]);
     const fresh = seen.current ? [...keys].some((k) => !seen.current!.has(k)) : false;
     seen.current = keys;
     if (fresh) {
@@ -66,11 +71,18 @@ export function WaiterCalls({ staff }: { staff: StaffSession }) {
     return () => { gone = true; stop?.(); };
   }, [staff, load]);
 
-  if (calls.length === 0 && food.length === 0 && pending.length === 0) return null;
+  if (calls.length === 0 && food.length === 0 && pending.length === 0 && mine.length === 0) return null;
 
   const accept = async (p: PendingTable) => {
     setBusy(p.session_id);
     try { await staffAcceptSession(staff.restaurant_id, staff.code, staff.staff_id, p.session_id); setPending((l) => l.filter((x) => x.session_id !== p.session_id)); }
+    catch { /* the next check shows it again */ }
+    finally { setBusy(""); }
+  };
+
+  const gotIt = async (a: StaffAssignment) => {
+    setBusy(a.id);
+    try { await staffAssignmentSeen(staff.restaurant_id, staff.code, staff.staff_id, a.id); setMine((l) => l.filter((x) => x.id !== a.id)); }
     catch { /* the next check shows it again */ }
     finally { setBusy(""); }
   };
@@ -98,6 +110,16 @@ export function WaiterCalls({ staff }: { staff: StaffSession }) {
             <span>#{p.code} · check they&apos;re seated, then accept so they can order</span>
           </div>
           <button onClick={() => accept(p)} disabled={busy === p.session_id}>{busy === p.session_id ? "…" : "Accept"}</button>
+        </div>
+      ))}
+      {mine.map((a) => (
+        <div key={a.id} className="wc-call wc-mine">
+          <span className="wc-bell" aria-hidden="true">👤</span>
+          <div className="wc-tx">
+            <b>You&apos;re assigned to {a.table_name}</b>
+            <span>{a.order_no ? `Order #${a.order_no} · ` : ""}{mins(a.at) === 0 ? "just now" : `${mins(a.at)} min ago`} · look after this table</span>
+          </div>
+          <button onClick={() => gotIt(a)} disabled={busy === a.id}>{busy === a.id ? "…" : "Got it"}</button>
         </div>
       ))}
       {calls.map((c) => (

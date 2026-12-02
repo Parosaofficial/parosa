@@ -39,3 +39,4 @@
 .ty-stage{margin:4px 0 0;font-size:15px;font-weight:700;border-radius:99px;padding:6px 14px;background:#F7ECEC;color:#5C0F14}
 .ty-stage.cooking{background:#FFF4DE;color:#6A4300}
 .ty-stage.ready,.ty-stage.served{background:#E6F4EC;color:#1F7A45}
+.ty-waiter{margin:8px 0 0;font-size:15px;color:#5C0F14;background:#F8EFEF;border-radius:99px;padding:6px 14px}

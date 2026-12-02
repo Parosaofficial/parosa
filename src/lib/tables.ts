@@ -137,6 +137,22 @@ export async function staffCalls(restaurantId: string, code: string, staffId: st
   return data as StaffCall[];
 }
 
+/** 0023: a table just given to this waiter (automatically on its first order, or by the owner). */
+export type StaffAssignment = { id: string; session_id: string; table_name: string; order_no: string | null; at: string };
+
+/** New tables for this waiter; also tells the database this phone is on duty. Empty if 0023 isn't run. */
+export async function staffAssignments(restaurantId: string, code: string, staffId: string): Promise<StaffAssignment[]> {
+  const { data, error } = await supabase.rpc("staff_assignments", { p_restaurant: restaurantId, p_code: code, p_staff: staffId });
+  if (error || !Array.isArray(data)) return [];
+  return data as StaffAssignment[];
+}
+
+/** "Got it" on an assignment. */
+export async function staffAssignmentSeen(restaurantId: string, code: string, staffId: string, alertId: string) {
+  const { error } = await supabase.rpc("staff_assignment_seen", { p_restaurant: restaurantId, p_code: code, p_staff: staffId, p_alert: alertId });
+  if (error) throw error;
+}
+
 /** "On my way": clears the call; an unassigned table becomes this waiter's. */
 export async function staffCallSeen(restaurantId: string, code: string, staffId: string, sessionId: string) {
   const { error } = await supabase.rpc("staff_call_seen", { p_restaurant: restaurantId, p_code: code, p_staff: staffId, p_session: sessionId });
