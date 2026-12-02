@@ -40,7 +40,7 @@
 @media(min-width:620px){.bk-halls .sky-hall.compact .sky-slots{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px}}
 .bk-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#4A3335}
 .bk-legend span{display:flex;align-items:center;gap:6px}
-.bk-legend i{width:14px;height:14px;border-radius:4px;border:2px solid #9FBCD6;background:#fff}
+.bk-legend i{width:14px;height:14px;border-radius:4px;border:2px solid #CDBDBE;background:#fff}
 .bk-legend i.occ{border-color:#A86B00;background:#FFF4DE}
 .bk-legend i.booked{border-color:#6B3FA0;background:#F1EAF8}
 .bk-legend i.mine{border-color:#5C0F14;background:#5C0F14}

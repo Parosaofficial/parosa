@@ -1,10 +1,9 @@
-/* Sky-grid floor: halls as soft blue grid blocks, an Entry marker on one side, tables in equal slots */
+/* The floor: each hall is a clean white room (no grid) with a thin border, an
+   Entry marker in the wall, and its tables lined up in equal slots */
 .sky-hall{
-  --sky:#EEF6FC;--sky-l:#D8E9F6;--sky-m:#BAD6EE;--sky-ink:#2F5E86;--door:#5C0F14;
+  --sky:#fff;--sky-l:#F3EAEA;--sky-m:#E7D7D8;--sky-ink:#5C0F14;--door:#5C0F14;
   position:relative;border-radius:16px;border:1.5px solid var(--sky-m);
-  background-color:var(--sky);
-  background-image:linear-gradient(var(--sky-l) 1px,transparent 1px),linear-gradient(90deg,var(--sky-l) 1px,transparent 1px),linear-gradient(var(--sky-m) 1px,transparent 1px),linear-gradient(90deg,var(--sky-m) 1px,transparent 1px);
-  background-size:24px 24px,24px 24px,96px 96px,96px 96px;
+  background:#fff;
   padding:12px 14px 16px;
 }
 .sky-hall.entry-bottom{padding-bottom:34px}
@@ -12,11 +11,11 @@
 .sky-hall.entry-left{padding-left:40px}
 .sky-hall.entry-right{padding-right:40px}
 .sky-hh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;min-height:28px}
-.sky-hh>b{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sky-ink);background:#fff;border:1px solid var(--sky-m);border-radius:8px;padding:2px 10px}
+.sky-hh>b{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sky-ink);background:#FBF5F5;border:1px solid var(--sky-m);border-radius:8px;padding:2px 10px}
 /* the owner sets the columns per hall; a family sofa takes two. Too narrow? the hall scrolls sideways */
 .sky-hall{min-width:0}
 .sky-rows{display:grid;gap:12px}
-.sky-rows>.sky-row+.sky-row{border-top:1px dashed var(--sky-m);padding-top:12px}
+.sky-rows>.sky-row+.sky-row{border-top:1px dashed var(--sky-l);padding-top:12px}
 .sky-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:-4px;padding:4px}
 .sky-slots{display:grid;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));gap:14px;align-items:center;min-width:calc(var(--cols,6) * 88px)}
 .sky-hall.compact .sky-slots{grid-template-columns:repeat(var(--cols-phone,4),minmax(0,1fr));gap:8px;min-width:0}
@@ -26,11 +25,12 @@
 .sky-slot svg{width:100%;max-width:120px;height:auto;overflow:visible}
 .sky-slot.wide svg{max-width:230px}
 .sky-slot text{font-family:var(--font-body),system-ui,sans-serif;font-weight:800;font-size:17px;text-anchor:middle;fill:#24090B}
+.sky-slot:hover{background:#FBF7F7;border-color:#EFE1E2}
 .sky-slot:focus-visible{outline:2px solid #5C0F14;outline-offset:2px}
 .sky-slot:disabled{cursor:default}
-.sky-hall .fl-top{fill:#fff;stroke:#9FBCD6}
-.sky-hall .fl-ch{fill:#DCEAF6;stroke:#9FBCD6}
-.sky-hall .fl-sofa{fill:#E4EFF8;stroke:#9FBCD6}
+.sky-hall .fl-top{fill:#fff;stroke:#CDBDBE}
+.sky-hall .fl-ch{fill:#EFE7E7;stroke:#CDBDBE}
+.sky-hall .fl-sofa{fill:#EFE7E7;stroke:#CDBDBE}
 .sky-pr{font-size:12px;font-weight:800;color:#5C0F14;background:#fff;border:1px solid #E6CBCD;border-radius:99px;padding:0 9px;white-space:nowrap}
 
 /* the door: a maroon gap in the hall's wall with "Entry" */

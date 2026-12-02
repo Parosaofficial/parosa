@@ -3,8 +3,8 @@ import type { Entry } from "@/lib/reserve";
 import "./skyfloor.css";
 
 /*
- * The sky-grid floor shared by Seat Reserve (owner) and the booking page
- * (customer): each hall is a soft blue grid block with an Entry marker on the
+ * The floor shared by Seat Reserve (owner), the owner's live floor, the staff
+ * phone and the booking page (customer): each hall is a clean white room with an Entry marker on the
  * side the owner picked; its tables sit in equal slots.
  */
 

@@ -8,7 +8,9 @@ import { createOrder, getMenu, staffCustomerLookup } from "@/lib/db";
 import { clearStaffSession, useStaff } from "@/lib/useStaff";
 import { rewardText, staffLoyalty, staffRedeem, type StaffLoyalty } from "@/lib/loyalty";
 import type { Category, Dish, Restaurant } from "@/lib/types";
+import { staffOrderToTable, type SeatedTable } from "@/lib/staffFloor";
 import { WaiterCalls } from "./WaiterCalls";
+import { StaffFloor } from "./StaffFloor";
 import "./pos.css";
 
 export default function POS() {
@@ -20,6 +22,9 @@ export default function POS() {
   const [loading, setLoading] = useState(true);
 
   const [table, setTable] = useState("");
+  // 0024: the floor first — tap a table to seat guests / add to its order
+  const [view, setView] = useState<"floor" | "order">("floor");
+  const [seated, setSeated] = useState<SeatedTable | null>(null);
   const [phone, setPhone] = useState("");
   const [custName, setCustName] = useState("");
   const [looking, setLooking] = useState(false);
@@ -100,6 +105,8 @@ export default function POS() {
         phone: phone.trim() || undefined, customerName: custName.trim() || undefined, staffName: staff.staff_name,
         staffId: staff.staff_id, staffCode: staff.code,
       });
+      // taken from the floor: the order joins that table's bill and the owner's floor
+      if (seated && seated.table_code === table.trim()) await staffOrderToTable(staff, order.id, seated.session_id);
       setDoneNo(order.order_no ?? "");
       setCartOpen(false);
     } catch (e) {
@@ -109,7 +116,8 @@ export default function POS() {
     finally { setPlacing(false); }
   };
 
-  const newOrder = () => { setStamps(null); setDoneNo(null); setCartOpen(false); setCart({}); setTable(""); setPhone(""); setCustName(""); setSearch(""); };
+  const newOrder = () => { setStamps(null); setDoneNo(null); setCartOpen(false); setCart({}); setTable(""); setSeated(null); setPhone(""); setCustName(""); setSearch(""); setView("floor"); };
+  const fromFloor = (t: SeatedTable) => { setSeated(t); setTable(t.table_code); setView("order"); showToast(`${t.table_name} — add the items`); };
   const logout = () => { clearStaffSession(); router.replace("/login/staff"); };
 
   if (!ready || !staff) return <AppLoading label="Opening POS…" />;
@@ -132,7 +140,14 @@ export default function POS() {
       {/* tables calling this waiter: banner + vibration */}
       <WaiterCalls staff={staff} />
 
-      {loading ? (
+      <div className="pos-views" role="tablist" aria-label="POS view">
+        <button role="tab" aria-selected={view === "floor"} className={view === "floor" ? "on" : ""} onClick={() => setView("floor")}>Floor</button>
+        <button role="tab" aria-selected={view === "order"} className={view === "order" ? "on" : ""} onClick={() => setView("order")}>Take order{seated ? ` · ${seated.table_name}` : ""}</button>
+      </div>
+
+      {view === "floor" ? (
+        <div className="pos-floor"><StaffFloor staff={staff} onSeat={fromFloor} /></div>
+      ) : loading ? (
         <div style={{ padding: 50, textAlign: "center", color: "var(--muted)" }}>Loading menu…</div>
       ) : (
         <div className="pos-grid">
@@ -140,7 +155,7 @@ export default function POS() {
           <div className="pos-main">
             <div className={`pos-card pos-cust${custOpen ? " open" : ""}`}>
               <div className="pos-row3">
-                <div className="pos-f"><label>Table</label><input className="pos-tbl" inputMode="numeric" placeholder="e.g. 5" value={table} onChange={(e) => setTable(e.target.value)} /></div>
+                <div className="pos-f"><label>Table{seated && seated.table_code === table.trim() ? ` · ${seated.table_name}` : ""}</label><input className="pos-tbl" inputMode="numeric" placeholder="e.g. 5" value={table} onChange={(e) => setTable(e.target.value)} /></div>
                 <div className="pos-f grow pos-conly"><label>Customer phone <span className="opt">· optional</span></label><div className="pos-inline"><input inputMode="numeric" placeholder="98765 43210" value={phone} onChange={(e) => { setPhone(e.target.value); setStamps(null); }} onKeyDown={(e) => e.key === "Enter" && lookup()} /><button onClick={lookup} disabled={looking || !phone.trim()}>{looking ? "…" : "Find"}</button></div></div>
                 <div className="pos-f grow pos-conly"><label>Customer name <span className="opt">· optional</span></label><input placeholder="Name (saved for next time)" value={custName} onChange={(e) => setCustName(e.target.value)} /></div>
               </div>
