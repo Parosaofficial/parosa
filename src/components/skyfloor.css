@@ -18,8 +18,11 @@
 .sky-rows>.sky-row+.sky-row{border-top:1px dashed var(--sky-l);padding-top:12px}
 .sky-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:-4px;padding:4px}
 .sky-slots{display:grid;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));gap:14px;align-items:center;min-width:calc(var(--cols,6) * 88px)}
-.sky-hall.compact .sky-slots{grid-template-columns:repeat(var(--cols-phone,4),minmax(0,1fr));gap:8px;min-width:0}
-@media(min-width:620px){.sky-hall.compact .sky-slots{grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));gap:12px}}
+/* phones: the same columns as the owner's plan, just smaller — every table stays in its column */
+.sky-hall.compact .sky-slots{gap:4px;min-width:calc(var(--cols,6) * 46px)}
+.sky-hall.compact .sky-slot{padding:4px 2px}
+@media(min-width:620px){.sky-hall.compact .sky-slots{gap:12px;min-width:calc(var(--cols,6) * 80px)}}
+.sky-row:empty{min-height:56px}
 .sky-slot{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;padding:6px 4px;border-radius:12px;border:1.5px solid transparent;background:transparent;font-family:var(--font-body),system-ui,sans-serif;cursor:pointer;min-width:0;color:inherit}
 .sky-slot.wide{grid-column:span 2}
 .sky-slot svg{width:100%;max-width:120px;height:auto;overflow:visible}

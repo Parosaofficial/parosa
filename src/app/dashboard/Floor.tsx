@@ -6,7 +6,7 @@ import { SkyHall, SkyRow, SkySlot } from "@/components/SkyFloor";
 import { TableArt } from "@/components/TableArt";
 import { playChime, primeAudio } from "@/lib/chime";
 import { listStaff, type OrderWithItems } from "@/lib/db";
-import { groupHalls, hallCols, hallRows, listReservations, timeLabel, type Reservation } from "@/lib/reserve";
+import { gridRows, groupHalls, hallGrid, listReservations, timeLabel, type Reservation } from "@/lib/reserve";
 import { supabase } from "@/lib/supabase";
 import { accessOf } from "@/lib/plans";
 import { sendBillOnWhatsApp } from "@/lib/billWhatsApp";
@@ -201,14 +201,17 @@ export function Floor({ restaurant, orders }: { restaurant: Restaurant; orders: 
 
       {view === "floor" ? (
         <div className="fl-zones">
-          {halls.map((g) => (
-            <SkyHall key={g.hall.name} name={g.hall.name} entry={g.hall.entry} cols={hallCols(g.hall)}>
-              {hallRows(g.hall, g.tables, (r) => r.t.floor_slot ?? 0).filter((row) => row.length > 0).map((row, ri) => (
+          {halls.map((g) => {
+            const grid = hallGrid(g.hall, g.tables, (r) => r.t.floor_slot ?? 0, (r) => r.t.shape === "sofa");
+            return (
+            <SkyHall key={g.hall.name} name={g.hall.name} entry={g.hall.entry} cols={grid.cols}>
+              {gridRows(grid).map((row, ri) => (
                 <SkyRow key={ri}>
-                  {row.map((r) => (
+                  {row.map(({ t: r, col }) => (
                     <SkySlot
                         key={r.t.id}
                         wide={r.t.shape === "sofa"}
+                        col={col}
                         className={`fl-t ${r.stage}${r.waiter || r.billAsked || r.session?.accepted === false ? " alert" : ""}${r.booking ? " booked" : ""}`}
                         onClick={() => setOpenId(r.t.id)}
                         aria-label={`${tableLabel(r.t)}, ${STAGE_LABEL[r.stage]}`}
@@ -220,7 +223,8 @@ export function Floor({ restaurant, orders }: { restaurant: Restaurant; orders: 
                 </SkyRow>
               ))}
             </SkyHall>
-          ))}
+            );
+          })}
           {offPlan.length > 0 && (
             <div className="fl-zone">
               <div className="fl-zh">Busy tables not on your floor plan · <Link href="/seat-reserve">place them in Seat Reserve</Link></div>

@@ -122,3 +122,16 @@
 .sr-addrow:hover{background:#FBF5F5}
 .sr-addrow:focus-visible,.sr-rowx:focus-visible{outline:2px solid #5C0F14;outline-offset:2px}
 .sr-rowx{align-self:center;justify-self:start;border:none;background:none;color:#B4231C;font-family:var(--font-body);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* the editor's grid: every empty cell is a faint + (rows × columns set in the hall header) */
+.sr-cell{display:grid;place-items:center;min-height:88px;border:1.5px dashed #EADCDD;border-radius:12px;background:#FFFDFD;color:#C9A9AC;font-family:var(--font-body);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.sr-cell span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:22px;line-height:1;transition:transform .2s,background .15s,color .15s}
+.sr-cell:hover{border-color:#5C0F14;background:#FBF5F5;color:#5C0F14}
+.sr-cell:hover span,.sr-cell.on span{background:#5C0F14;color:#fff}
+.sr-cell.on{border-color:#5C0F14;border-style:solid;background:#FBF5F5}
+.sr-cell.on span{transform:rotate(45deg)}
+.sr-cell.drop{border-color:#C79A9E;background:#FBF3F3}
+.sr-cell:focus-visible{outline:2px solid #5C0F14;outline-offset:2px}
+.sr-pad{display:grid;grid-template-columns:repeat(3,44px);gap:6px;justify-content:start;margin-top:6px}
+.sr-pad button{height:40px;border-radius:10px;border:1px solid #E6CBCD;background:#fff;color:#5C0F14;font-size:18px;font-weight:800;cursor:pointer}
+.sr-pad button:hover{background:#FBF5F5;border-color:#5C0F14}
+.sr-pad button:disabled{opacity:.35;cursor:default}

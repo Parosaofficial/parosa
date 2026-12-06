@@ -6,7 +6,7 @@
 .sf-live{margin-left:auto;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;background:#F1ECEC;color:#7A6A6B}
 .sf-live.on{background:#E6F4EC;color:#1F7A45}
 .sf-halls{display:grid;gap:26px}
-.sf-t .sf-st{font-size:12px;font-weight:800;border-radius:6px;padding:1px 8px;background:#F1ECEC;color:#6D6264;white-space:nowrap}
+.sf-t .sf-st{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;background:#F1ECEC;color:#6D6264;white-space:nowrap}
 .sf-t.seated .fl-top{fill:#E6EFFA;stroke:#1E5FA8}.sf-t.seated .fl-ch.on,.sf-t.seated .fl-sofa.on{fill:#9DBDE3;stroke:#1E5FA8}.sf-t.seated .sf-st{background:#E6EFFA;color:#1E5FA8}
 .sf-t.cooking .fl-top{fill:#FFF4DE;stroke:#A86B00}.sf-t.cooking .fl-ch.on,.sf-t.cooking .fl-sofa.on{fill:#E2C07A;stroke:#A86B00}.sf-t.cooking .sf-st{background:#FFF4DE;color:#A86B00}
 .sf-t.ready .fl-top{fill:#E6F4EC;stroke:#1F7A45}.sf-t.ready .fl-ch.on,.sf-t.ready .fl-sofa.on{fill:#8CCBA3;stroke:#1F7A45}.sf-t.ready .sf-st{background:#E6F4EC;color:#1F7A45}

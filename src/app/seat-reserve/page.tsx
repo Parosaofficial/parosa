@@ -11,7 +11,7 @@ import { setTablesCount } from "@/lib/db";
 import { supabase } from "@/lib/supabase";
 import { TABLE_KINDS, addTable, listTables, nextCode, tableLabel, updateTable, type RestaurantTable } from "@/lib/tables";
 import {
-  DEFAULT_HALL, ROW, bookUrl, dayLabel, groupHalls, hallCols, hallRows, listReservations, saveReserveSettings, seatReservation, setReservationStatus, timeLabel,
+  DEFAULT_HALL, ROW, bookUrl, dayLabel, groupHalls, hallGrid, listReservations, saveReserveSettings, seatReservation, setReservationStatus, timeLabel,
   type Entry, type Hall, type Reservation,
 } from "@/lib/reserve";
 import { useOwner } from "@/lib/useOwner";
@@ -19,9 +19,9 @@ import "../dash.css";
 import "./reserve.css";
 
 /*
- * Seat Reserve (migration 0016): the owner builds a sky-grid floor of halls.
- * Each hall has an Entry side and its tables sit in equal slots; the + tile
- * makes a new table right there. Customers book from one permanent link and
+ * Seat Reserve (migration 0016): the owner builds the floor hall by hall.
+ * Each hall is a rows × columns grid with an Entry side; every empty cell has
+ * a + that makes a table right there, and tables move cell by cell. Customers book from one permanent link and
  * see the same floor. Bookings land in the list on the second tab.
  */
 
@@ -130,23 +130,27 @@ export default function SeatReservePage() {
     catch { showToast("Couldn't save — try again"); }
   };
 
-  /** A hall's tables as rows (row × ROW + position is stored in floor_slot). */
-  const rowsOf = (g: (typeof floor)[number]) => hallRows(g.hall, g.tables, (t) => t.floor_slot ?? 0);
-  const where = (t: RestaurantTable) => {
-    const g = floor.find((x) => x.tables.some((y) => y.id === t.id));
-    if (!g) return null;
-    const rows = rowsOf(g);
-    const row = rows.findIndex((r) => r.some((y) => y.id === t.id));
-    return { g, rows, row, index: rows[row].findIndex((y) => y.id === t.id) };
+  /**
+   * The hall as rows × columns (0025-free: floor_slot = row × ROW + column).
+   * Each table sits in its own cell; a family sofa spans two.
+   */
+  const gridOf = (g: (typeof floor)[number]) => hallGrid(g.hall, g.tables, (t) => t.floor_slot ?? 0, (t) => t.shape === "sofa");
+  const cellOf = (t: RestaurantTable) => {
+    for (const g of floor) {
+      const grid = gridOf(g);
+      const c = grid.cells.find((x) => x.t.id === t.id);
+      if (c) return { g, grid, c };
+    }
+    return null;
   };
-
-  /** Put a row's tables in this order: slots row×ROW+1 … (equal spacing comes from the grid). */
-  const reorder = (ordered: RestaurantTable[], area: string, row: number) => {
-    ordered.forEach((t, i) => {
-      const slot = row * ROW + i + 1;
-      if (t.floor_slot !== slot || (t.area ?? "") !== area) patch(t, { floor_slot: slot, area });
+  /** Save every table of a hall in the cell it shows in (older floors kept positions, not columns). */
+  const pin = (grid: ReturnType<typeof gridOf>, hall: string, except?: string) => {
+    grid.cells.forEach(({ t, row, col }) => {
+      const slot = row * ROW + col;
+      if (t.id !== except && (t.floor_slot !== slot || (t.area ?? "") !== hall)) patch(t, { floor_slot: slot, area: hall });
     });
   };
+  const spanOf = (t: { shape: string }) => (t.shape === "sofa" ? 2 : 1) as 1 | 2;
 
   /* ---------- tables ---------- */
   const select = (t: RestaurantTable | null) => { setSel(t?.id ?? null); setPrice(t ? String(t.book_price ?? 0) : ""); setNumDraft(t ? String(tableNo(t.name) ?? "") : ""); setAdding(null); };
@@ -175,62 +179,78 @@ export default function SeatReservePage() {
     select(other);
   };
 
-  const createTable = async (hall: string, rowNo: number, k: (typeof TABLE_KINDS)[number]) => {
+  const createTable = async (hall: string, rowNo: number, col: number, k: (typeof TABLE_KINDS)[number]) => {
     const g = floor.find((x) => x.hall.name === hall);
-    const inRow = g ? (rowsOf(g)[rowNo] ?? []) : [];
+    const grid = g ? gridOf(g) : null;
+    if (grid && !grid.free(rowNo, col, spanOf(k))) { showToast("A family sofa needs two empty cells side by side"); return; }
     const name = nextName(tables);
     if (tblFull) { showToast(`${plan.plan.name} includes up to ${tblLim} tables — upgrade in Settings → Plan`); return; }
     setBusy("add");
     try {
+      if (grid) pin(grid, hall);
       const row = await addTable(restaurant.id, {
         code: nextCode(tables, restaurant.table_code_hi ?? 0), name, kind: k.kind, seats: k.seats, shape: k.shape,
-        area: hall, sort: tables.length + 1, on_floor: true, floor_slot: rowNo * ROW + inRow.length + 1,
+        area: hall, sort: tables.length + 1, on_floor: true, floor_slot: rowNo * ROW + col,
       });
       const next = [...tables, row];
       setTables(next);
       setTablesCount(restaurant.id, next.length).catch(() => {});
       setAdding(null);
       select(row);
-      showToast(`${name} added to ${hall}, row ${rowNo + 1} — its QR is ready in Tables & QR`);
+      showToast(`${name} added to ${hall}, row ${rowNo + 1} · column ${col} — its QR is ready in Tables & QR`);
     } catch { showToast("Couldn't add the table — try again"); }
     finally { setBusy(""); }
   };
 
-  const placeExisting = (t: RestaurantTable, hall: string, rowNo: number) => {
+  const placeExisting = (t: RestaurantTable, hall: string, rowNo: number, col: number) => {
     const g = floor.find((x) => x.hall.name === hall);
-    const inRow = g ? (rowsOf(g)[rowNo] ?? []) : [];
-    patch(t, { on_floor: true, area: hall, floor_slot: rowNo * ROW + inRow.length + 1 }, `${tableLabel(t)} placed in ${hall}, row ${rowNo + 1}`);
+    const grid = g ? gridOf(g) : null;
+    if (grid && !grid.free(rowNo, col, spanOf(t))) { showToast("A family sofa needs two empty cells side by side"); return; }
+    if (grid) pin(grid, hall);
+    patch(t, { on_floor: true, area: hall, floor_slot: rowNo * ROW + col }, `${tableLabel(t)} placed in ${hall}, row ${rowNo + 1} · column ${col}`);
     setAdding(null);
   };
 
-  /** Move a table to `hall`, row `rowNo`, position `index` (drag-drop, arrows, or the hall picker). */
-  const moveTo = (t: RestaurantTable, hall: string, rowNo: number, index: number) => {
-    const from = where(t);
+  /**
+   * Put a table in a cell (drag-drop, arrows, or the hall picker). An empty
+   * cell: it moves there. A table of the same size there: the two swap.
+   */
+  const moveTo = (t: RestaurantTable, hall: string, rowNo: number, col: number) => {
     const g = floor.find((x) => x.hall.name === hall);
-    const target = (g ? (rowsOf(g)[rowNo] ?? []) : []).filter((x) => x.id !== t.id);
-    target.splice(Math.max(0, Math.min(index, target.length)), 0, { ...t, area: hall });
-    reorder(target, hall, rowNo);
-    if (from && (from.g.hall.name !== hall || from.row !== rowNo)) reorder(from.rows[from.row].filter((x) => x.id !== t.id), from.g.hall.name, from.row);
+    if (!g) return;
+    const grid = gridOf(g);
+    const from = cellOf(t);
+    const span = spanOf(t);
+    if (col < 1 || col + span - 1 > grid.cols) { showToast(`No room there — add a column to ${hall} first`); return; }
+    if (rowNo >= grid.rows) setRows(hall, rowNo + 1, "");
+    if (grid.free(rowNo, col, span, t)) {
+      pin(grid, hall, t.id);
+      if (from && from.g.hall.name !== hall) pin(from.grid, from.g.hall.name, t.id);
+      patch(t, { area: hall, floor_slot: rowNo * ROW + col });
+      return;
+    }
+    const other = grid.cells.find((c) => c.t.id !== t.id && c.row === rowNo && c.col <= col + span - 1 && col <= c.col + c.span - 1);
+    if (other && from && other.span === span && other.col === col) {
+      pin(grid, hall, t.id);
+      if (from.g.hall.name !== hall) pin(from.grid, from.g.hall.name, t.id);
+      patch(other.t, { area: from.g.hall.name, floor_slot: from.c.row * ROW + from.c.col });
+      patch(t, { area: hall, floor_slot: rowNo * ROW + col }, `${tableLabel(t)} and ${tableLabel(other.t)} swapped places`);
+      return;
+    }
+    showToast("That cell is taken — pick an empty one");
   };
-  const nudge = (t: RestaurantTable, dir: -1 | 1) => {
-    const w = where(t);
-    if (!w || w.index + dir < 0 || w.index + dir >= w.rows[w.row].length) return;
-    moveTo(t, w.g.hall.name, w.row, w.index + dir);
-  };
-  /** Up or down a row; going down from the last row adds a new row. */
-  const moveRow = (t: RestaurantTable, dir: -1 | 1) => {
-    const w = where(t);
+  /** One cell left / right / up / down. Going down past the last row adds a row. */
+  const nudge = (t: RestaurantTable, dRow: number, dCol: number) => {
+    const w = cellOf(t);
     if (!w) return;
-    const to = w.row + dir;
-    if (to < 0) return;
-    if (to >= w.rows.length) setRows(w.g.hall.name, w.rows.length + 1, "");
-    moveTo(t, w.g.hall.name, to, 999);
-    showToast(`${tableLabel(t)} moved to row ${to + 1}`);
+    const row = w.c.row + dRow, col = w.c.col + dCol;
+    if (row < 0 || col < 1) return;
+    moveTo(t, w.g.hall.name, row, col);
   };
-  const drop = (hall: string, rowNo: number, index: number) => {
+  const drop = (hall: string, rowNo: number, col: number) => {
     const t = tables.find((x) => x.id === dragId);
     setDragId(null);
-    if (t) moveTo(t, hall, rowNo, index);
+    if (t) moveTo(t, hall, rowNo, col);
   };
 
   const savePrice = () => {
@@ -257,7 +277,15 @@ export default function SeatReservePage() {
   };
   const setCols = (name: string, cols: number) => {
     const n = Math.min(12, Math.max(2, cols));
-    saveHalls(hallList().map((h) => (h.name === name ? { ...h, cols: n } : h)), `${name}: ${n} columns · ${Math.floor(n / 2)} family sofas per row`);
+    const g = floor.find((x) => x.hall.name === name);
+    if (g && gridOf(g).cells.some((c) => c.col + c.span - 1 > n)) { showToast(`Move the tables out of column ${n + 1} first`); return; }
+    if (g) pin(gridOf(g), name);
+    saveHalls(hallList().map((h) => (h.name === name ? { ...h, cols: n } : h)), `${name}: ${n} columns`);
+  };
+  const changeRows = (name: string, rows: number) => {
+    const g = floor.find((x) => x.hall.name === name);
+    if (g && gridOf(g).cells.some((c) => c.row >= rows)) { showToast(`Move the tables out of row ${rows + 1} first`); return; }
+    setRows(name, rows, `${name}: ${rows} ${rows === 1 ? "row" : "rows"}`);
   };
   const setRows = (name: string, rows: number, msg: string) =>
     saveHalls(hallList().map((h) => (h.name === name ? { ...h, rows: Math.max(1, Math.min(30, rows)) } : h)), msg);
@@ -346,20 +374,28 @@ export default function SeatReservePage() {
                     </form>
                   )}
 
-                  {floor.map((g, hi) => (
+                  {floor.map((g, hi) => {
+                    const grid = gridOf(g);
+                    return (
                     <SkyHall
                       key={g.hall.name}
                       name={g.hall.name}
                       entry={g.hall.entry}
-                      cols={hallCols(g.hall)}
+                      cols={grid.cols}
                       head={
                         <span className="sr-hctl">
                           <span className="sr-hn">{g.tables.length} {g.tables.length === 1 ? "table" : "tables"}</span>
                           <span className="sr-cols" aria-label={`${g.hall.name} columns`}>
                             Columns
-                            <button onClick={() => setCols(g.hall.name, hallCols(g.hall) - 1)} disabled={hallCols(g.hall) <= 2} aria-label="Fewer columns">−</button>
-                            <b>{hallCols(g.hall)}</b>
-                            <button onClick={() => setCols(g.hall.name, hallCols(g.hall) + 1)} disabled={hallCols(g.hall) >= 12} aria-label="More columns">+</button>
+                            <button onClick={() => setCols(g.hall.name, grid.cols - 1)} disabled={grid.cols <= 2} aria-label="Fewer columns">−</button>
+                            <b>{grid.cols}</b>
+                            <button onClick={() => setCols(g.hall.name, grid.cols + 1)} disabled={grid.cols >= 12} aria-label="More columns">+</button>
+                          </span>
+                          <span className="sr-cols" aria-label={`${g.hall.name} rows`}>
+                            Rows
+                            <button onClick={() => changeRows(g.hall.name, grid.rows - 1)} disabled={grid.rows <= 1} aria-label="Fewer rows">−</button>
+                            <b>{grid.rows}</b>
+                            <button onClick={() => changeRows(g.hall.name, grid.rows + 1)} disabled={grid.rows >= 30} aria-label="More rows">+</button>
                           </span>
                           <label className="sr-entry">🚪 Entry
                             <select value={g.hall.entry} onChange={(e) => setEntry(g.hall.name, e.target.value as Entry)} aria-label={`${g.hall.name} entry side`}>
@@ -373,58 +409,68 @@ export default function SeatReservePage() {
                         </span>
                       }
                     >
-                      {rowsOf(g).map((rowT, ri, all) => {
-                        const key = `${g.hall.name}#${ri}`;
+                      {Array.from({ length: grid.rows }, (_, ri) => {
+                        const rowCells = grid.cells.filter((c) => c.row === ri);
+                        const open = adding?.startsWith(`${g.hall.name}#${ri}#`) ? Number(adding.split("#")[2]) : null;
+                        const empties = Array.from({ length: grid.cols }, (_, k) => k + 1).filter((col) => grid.free(ri, col));
                         return (
-                          <SkyRow key={key} label={`${g.hall.name}, row ${ri + 1}`}>
-                            {rowT.map((t, i) => (
+                          <SkyRow key={`${g.hall.name}#${ri}`} label={`${g.hall.name}, row ${ri + 1}`}>
+                            {rowCells.map(({ t, col }) => (
                               <SkySlot
                                 key={t.id}
                                 wide={t.shape === "sofa"}
+                                col={col}
                                 className={`${sel === t.id ? "sel" : ""}${t.bookable === false ? " walkin" : ""}${dragId === t.id ? " dragging" : ""}`}
                                 draggable
                                 onDragStart={(e) => { setDragId(t.id); e.dataTransfer.effectAllowed = "move"; }}
                                 onDragEnd={() => setDragId(null)}
                                 onDragOver={(e) => { if (dragId) e.preventDefault(); }}
-                                onDrop={(e) => { e.preventDefault(); drop(g.hall.name, ri, i); }}
+                                onDrop={(e) => { e.preventDefault(); drop(g.hall.name, ri, col); }}
                                 onClick={() => select(sel === t.id ? null : t)}
                                 aria-pressed={sel === t.id}
-                                aria-label={`${tableLabel(t)}, ${t.kind}, row ${ri + 1}, booking ₹${t.book_price ?? 0}`}
+                                aria-label={`${tableLabel(t)}, ${t.kind}, row ${ri + 1}, column ${col}, booking ₹${t.book_price ?? 0}`}
                               >
                                 <TableArt shape={t.shape} name={t.name} />
                                 <span className="sky-pr">{t.bookable === false ? "Walk-in" : t.book_price ? `₹${t.book_price}` : "Free"}</span>
                               </SkySlot>
                             ))}
-                            <button
-                              type="button"
-                              className={`sr-plus${adding === key ? " on" : ""}`}
-                              onClick={() => { setSel(null); setAdding(adding === key ? null : key); }}
-                              onDragOver={(e) => { if (dragId) e.preventDefault(); }}
-                              onDrop={(e) => { e.preventDefault(); drop(g.hall.name, ri, rowT.length); }}
-                              aria-expanded={adding === key}
-                              aria-label={`Add a table to row ${ri + 1}`}
-                            >
-                              <span aria-hidden="true">+</span>{all.length > 1 ? `Row ${ri + 1}` : "Add table"}
-                            </button>
-                            {rowT.length === 0 && ri === all.length - 1 && ri > 0 && (
-                              <button type="button" className="sr-rowx" onClick={() => setRows(g.hall.name, all.length - 1, `Row ${ri + 1} removed`)}>Remove empty row</button>
-                            )}
-                            {adding === key && (
+                            {empties.map((col) => {
+                              const key = `${g.hall.name}#${ri}#${col}`;
+                              return (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  className={`sr-cell${adding === key ? " on" : ""}${dragId ? " drop" : ""}`}
+                                  style={{ gridColumn: col }}
+                                  onClick={() => { setSel(null); setAdding(adding === key ? null : key); }}
+                                  onDragOver={(e) => { if (dragId) e.preventDefault(); }}
+                                  onDrop={(e) => { e.preventDefault(); drop(g.hall.name, ri, col); }}
+                                  aria-expanded={adding === key}
+                                  aria-label={`Empty cell, row ${ri + 1}, column ${col} — add a table`}
+                                >
+                                  <span aria-hidden="true">+</span>
+                                </button>
+                              );
+                            })}
+                            {open !== null && (
                               <div className="sr-addmenu">
-                                <b>New table in {g.hall.name}{all.length > 1 ? `, row ${ri + 1}` : ""}</b>
+                                <b>New table in {g.hall.name} · row {ri + 1}, column {open}</b>
                                 <div className="sr-kinds">
-                                  {TABLE_KINDS.map((k) => (
-                                    <button key={k.kind} disabled={busy === "add"} onClick={() => createTable(g.hall.name, ri, k)}>
-                                      <span className="sr-ka"><TableArt shape={k.shape} name="" /></span>
-                                      <span>{k.kind}<small>{k.seats} seats · named {nextName(tables)}</small></span>
-                                    </button>
-                                  ))}
+                                  {TABLE_KINDS.map((k) => {
+                                    const fits = grid.free(ri, open, spanOf(k));
+                                    return (
+                                      <button key={k.kind} disabled={busy === "add" || !fits} onClick={() => createTable(g.hall.name, ri, open, k)}>
+                                        <span className="sr-ka"><TableArt shape={k.shape} name="" /></span>
+                                        <span>{k.kind}<small>{fits ? `${k.seats} seats · named ${nextName(tables)}` : "Needs two empty cells side by side"}</small></span>
+                                      </button>
+                                    );
+                                  })}
                                 </div>
                                 {offFloor.length > 0 && (
                                   <>
                                     <b className="sr-or">Or place a table you already made</b>
                                     <div className="sr-exist">
-                                      {offFloor.map((t) => <button key={t.id} onClick={() => placeExisting(t, g.hall.name, ri)}>{t.name} <small>{t.kind}</small></button>)}
+                                      {offFloor.map((t) => <button key={t.id} onClick={() => placeExisting(t, g.hall.name, ri, open)}>{t.name} <small>{t.kind}</small></button>)}
                                     </div>
                                   </>
                                 )}
@@ -433,9 +479,9 @@ export default function SeatReservePage() {
                           </SkyRow>
                         );
                       })}
-                      <button type="button" className="sr-addrow" onClick={() => setRows(g.hall.name, rowsOf(g).length + 1, `Row ${rowsOf(g).length + 1} added to ${g.hall.name} — tap its + to add tables`)}>＋ Add row</button>
                     </SkyHall>
-                  ))}
+                    );
+                  })}
                   <button className="sr-addhall" onClick={() => setHallForm({ mode: "new", name: "" })}>＋ Add a hall — Rooftop, AC hall, Garden…</button>
                 </div>
               </div>
@@ -456,18 +502,28 @@ export default function SeatReservePage() {
                       <button className={selected.bookable !== false ? "on" : ""} onClick={() => patch(selected, { bookable: true }, `${tableLabel(selected)} can be booked`)}>Bookable</button>
                       <button className={selected.bookable === false ? "on" : ""} onClick={() => patch(selected, { bookable: false }, `${tableLabel(selected)} is walk-in only`)}>Walk-in only</button>
                     </div>
-                    <div className="sr-rule"><span>Position</span>
-                      <div className="sr-chips">
-                        <button onClick={() => nudge(selected, -1)}>← Move left</button>
-                        <button onClick={() => nudge(selected, 1)}>Move right →</button>
-                        <button onClick={() => moveRow(selected, -1)} disabled={(where(selected)?.row ?? 0) === 0}>↑ Row up</button>
-                        <button onClick={() => moveRow(selected, 1)}>Row down ↓</button>
+                    <div className="sr-rule"><span>Position · row {(cellOf(selected)?.c.row ?? 0) + 1}, column {cellOf(selected)?.c.col ?? 1}</span>
+                      <div className="sr-pad" role="group" aria-label="Move the table">
+                        <span />
+                        <button onClick={() => nudge(selected, -1, 0)} disabled={(cellOf(selected)?.c.row ?? 0) === 0} aria-label="Move up">↑</button>
+                        <span />
+                        <button onClick={() => nudge(selected, 0, -1)} disabled={(cellOf(selected)?.c.col ?? 1) <= 1} aria-label="Move left">←</button>
+                        <button onClick={() => nudge(selected, 1, 0)} aria-label="Move down">↓</button>
+                        <button onClick={() => nudge(selected, 0, 1)} aria-label="Move right">→</button>
                       </div>
+                      <p className="sr-muted">Moves one cell. Into an empty cell it moves; onto a table of the same size they swap.</p>
                     </div>
                     {floor.length > 1 && (
                       <label className="sr-rule">Hall
                         <select className="sr-sel" value={(floor.find((g) => g.tables.some((x) => x.id === selected.id))?.hall.name) ?? DEFAULT_HALL}
-                          onChange={(e) => { moveTo(selected, e.target.value, 0, 999); showToast(`${tableLabel(selected)} moved to ${e.target.value}`); }}>
+                          onChange={(e) => {
+                            const to = floor.find((x) => x.hall.name === e.target.value);
+                            if (!to) return;
+                            const grid = gridOf(to);
+                            for (let r = 0; r < grid.rows + 1; r++) for (let c = 1; c <= grid.cols; c++) {
+                              if (r === grid.rows || grid.free(r, c, spanOf(selected))) { moveTo(selected, to.hall.name, r, c); showToast(`${tableLabel(selected)} moved to ${to.hall.name}`); return; }
+                            }
+                          }}>
                           {floor.map((g) => <option key={g.hall.name} value={g.hall.name}>{g.hall.name}</option>)}
                         </select>
                       </label>
@@ -478,9 +534,10 @@ export default function SeatReservePage() {
                   <div className="db-panel sr-box">
                     <div className="sr-bh"><b>How it works</b></div>
                     <ol className="sr-how">
-                      <li>Tap <b>+</b> in a row to make a table: 2-seater, 4-seater or Family sofa. <b>＋ Add row</b> starts a new row.</li>
+                      <li>Set each hall&apos;s <b>Columns</b> and <b>Rows</b> — your room as a grid.</li>
+                      <li>Tap <b>+</b> in any empty cell to make a table there: 2-seater, 4-seater or Family sofa (takes two cells).</li>
                       <li>Pick each hall&apos;s <b>🚪 Entry</b> side, so guests know where the door is.</li>
-                      <li>Drag a table onto another to swap places, or tap it and use ← →.</li>
+                      <li>Drag a table to any empty cell, or onto a table of the same size to swap. On a phone, tap it and use the arrows.</li>
                       <li>Tap a table to set its booking price, then share the link.</li>
                     </ol>
                   </div>

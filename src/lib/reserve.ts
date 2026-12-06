@@ -61,6 +61,49 @@ export function hallRows<T>(hall: Hall, tables: T[], slotOf: (t: T) => number): 
   return rows;
 }
 
+export const slotCol = (slot?: number | null) => Math.max(1, (slot ?? 0) % ROW);
+
+/** A table on its hall's grid: row from 0, column from 1, a family sofa spans two columns. */
+export type GridCell<T> = { t: T; row: number; col: number; span: 1 | 2 };
+
+/**
+ * The hall as a real rows × columns grid (the owner sets both). floor_slot keeps
+ * row × ROW + column, so tables can sit with empty cells between them. Floors
+ * saved before cells (positions 1, 2, 3… with sofas counted as one) still lay
+ * out the same: a table whose cell is taken slides right to the next free one.
+ */
+export function hallGrid<T>(hall: Hall, tables: T[], slotOf: (t: T) => number, wide: (t: T) => boolean) {
+  let cols = hallCols(hall);
+  const taken = new Map<number, Set<number>>();
+  const cells: GridCell<T>[] = [];
+  for (const t of [...tables].sort((a, b) => slotOf(a) - slotOf(b))) {
+    const row = slotRow(slotOf(t));
+    const span: 1 | 2 = wide(t) ? 2 : 1;
+    const used = taken.get(row) ?? new Set<number>();
+    let col = slotCol(slotOf(t));
+    while (used.has(col) || (span === 2 && used.has(col + 1))) col++;
+    used.add(col); if (span === 2) used.add(col + 1);
+    taken.set(row, used);
+    cols = Math.max(cols, col + span - 1);
+    cells.push({ t, row, col, span });
+  }
+  const rows = Math.max(hall.rows ?? 1, ...cells.map((c) => c.row + 1), 1);
+  /** Is this cell free (ignoring `except`)? */
+  const free = (row: number, col: number, span: 1 | 2 = 1, except?: T) =>
+    col >= 1 && col + span - 1 <= cols &&
+    !cells.some((c) => c.t !== except && c.row === row && c.col <= col + span - 1 && col <= c.col + c.span - 1);
+  return { cols, rows, cells, free };
+}
+
+/** The grid's rows of tables for showing (empty rows in between keep their space; trailing empty rows go). */
+export function gridRows<T>(g: { rows: number; cells: GridCell<T>[] }, keepEmpty = false): GridCell<T>[][] {
+  const n = keepEmpty ? g.rows : Math.max(0, ...g.cells.map((c) => c.row + 1));
+  const out: GridCell<T>[][] = Array.from({ length: n }, () => []);
+  for (const c of g.cells) if (c.row < n) out[c.row].push(c);
+  out.forEach((r) => r.sort((a, b) => a.col - b.col));
+  return out;
+}
+
 /**
  * Halls in order with their tables. A table whose area isn't a saved hall
  * goes into a hall named after its area (or the first hall when it has none),

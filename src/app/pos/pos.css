@@ -1,16 +1,16 @@
 /* Parosa — Staff POS (order-taking) */
 .pos { min-height: 100vh; background: var(--parch); color: var(--ink); display: flex; flex-direction: column; }
-.pos-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--oxblood) var(--paisley); background-size: 80px; color: var(--parch); border-bottom: 2px solid var(--gold); }
+.pos-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 68px; padding: 14px 20px; background: #5C0F14; color: #fff; box-shadow: 0 6px 18px -12px #3a070a; }
 .pos-brand { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
 .pos-brand > div { min-width: 0; }
-.pos-brand .rn { font-family:var(--font-body); font-size: 20px; color: var(--parch-hi); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pos-brand .sub { font-family:var(--font-body); font-size:12.5px; color: var(--gold-hi); margin-top: 3px; ;font-weight:700}
+.pos-brand .rn { font-family:var(--font-body); font-size: 22px; font-weight: 800; color: #fff; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pos-brand .sub { font-family:var(--font-body); font-size: 14px; color: #F2D7D9; margin-top: 3px; font-weight: 600; }
 .pos-lg { width: 36px; height: 36px; border-radius: 9px; background: #ffffff22; }
 .pos-who { display: flex; align-items: center; gap: 10px; }
-.pos-who .chip { display: inline-flex; align-items: center; gap: 8px; background: #ffffff1c; border: 1px solid #ffffff33; border-radius: 100px; padding: 5px 13px 5px 5px; font-size: 12.5px; font-weight: 600; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pos-who .chip i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: var(--maroon-deep); font-style: normal; font-weight: 800; font-size: 12px; display: grid; place-items: center; }
-.pos-out { width: 34px; height: 34px; border-radius: 8px; border: 1px solid #ffffff33; background: #ffffff14; color: var(--gold-hi); display: grid; place-items: center; cursor: pointer; }
-.pos-out svg { width: 16px; height: 16px; }
+.pos-who .chip { display: inline-flex; align-items: center; gap: 8px; background: #ffffff1c; border: 1px solid #ffffff33; border-radius: 100px; padding: 6px 15px 6px 6px; font-size: 15px; font-weight: 700; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-who .chip i { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #5C0F14; font-style: normal; font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+.pos-out { width: 42px; height: 42px; border-radius: 10px; border: 1px solid #ffffff33; background: #ffffff14; color: #fff; display: grid; place-items: center; cursor: pointer; }
+.pos-out svg { width: 20px; height: 20px; }
 
 .pos-grid { flex: 1; display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px; max-width: 1200px; margin: 0 auto; width: 100%; align-items: start; }
 .pos-card { background: var(--cream-card); border: 1px solid var(--line-gold); border-radius: 14px; padding: 14px; box-shadow: 0 10px 26px -20px #5e111360; }
@@ -80,7 +80,7 @@
 .pos-bottombar { display: none; }
 
 /* success overlay */
-.pos-done { position: fixed; inset: 0; z-index: 60; background: var(--oxblood) var(--paisley); background-size: 100px; color: var(--parch); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; }
+.pos-done { position: fixed; inset: 0; z-index: 60; background: #5C0F14; color: var(--parch); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; }
 .pos-done .tick { width: 84px; height: 84px; border-radius: 50%; background: var(--pos); color: #fff; font-size: 44px; display: grid; place-items: center; margin-bottom: 16px; box-shadow: 0 14px 30px -10px #000; }
 .pos-done h2 { font-family:var(--font-body); font-size: 34px; color: var(--gold-hi); }
 .pos-done p { font-size: 14px; color: var(--gold-soft); margin: 10px 0 24px; }
@@ -91,10 +91,10 @@
 
 @media (max-width: 860px) {
   /* ---------- phone: the POS staff actually hold in one hand ---------- */
-  .pos-top { padding: 9px 12px; }
+  .pos-top { min-height: 62px; padding: 12px 14px; }
   .pos-brand { gap: 9px; }
-  .pos-brand .rn { font-size: 16px; }
-  .pos-brand .sub { font-size: 7.5px; letter-spacing: .14em; }
+  .pos-brand .rn { font-size: 19px; }
+  .pos-brand .sub { font-size: 13px; }
   .pos-who { flex: none; }
   .pos-grid { grid-template-columns: 1fr; padding: 12px 12px 0; gap: 0; }
 
@@ -142,7 +142,7 @@
 /* narrow phones: the staff name shrinks to an initial so the brand stays readable */
 @media (max-width: 430px) {
   .pos-who .chip { padding: 0; background: transparent; border: none; font-size: 0; gap: 0; }
-  .pos-who .chip i { width: 30px; height: 30px; font-size: 13px; }
+  .pos-who .chip i { width: 36px; height: 36px; font-size: 15px; }
 }
 @media (max-width: 330px) {
   .pos-dishes { grid-template-columns: 1fr; }

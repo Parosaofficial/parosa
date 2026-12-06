@@ -18,7 +18,7 @@ export function SkyHall({ name, entry, head, children, cols = 6, compact = false
   children: ReactNode;
   /** columns in the hall's grid (a family sofa takes two) */
   cols?: number;
-  /** the guest's phone: up to four columns, the owner's layout on wider screens */
+  /** phones (guests, staff): the owner's columns, smaller tables, scrolls sideways only when very wide */
   compact?: boolean;
 }) {
   const style = { "--cols": cols, "--cols-phone": Math.min(cols, 4) } as React.CSSProperties;
@@ -36,7 +36,8 @@ export function SkyRow({ children, label }: { children: ReactNode; label?: strin
   return <div className="sky-slots sky-row" role="group" aria-label={label}>{children}</div>;
 }
 
-/** One slot on the grid; a family sofa takes two. */
-export function SkySlot({ wide, className = "", children, ...rest }: { wide?: boolean; className?: string; children: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" className={`sky-slot${wide ? " wide" : ""} ${className}`} {...rest}>{children}</button>;
+/** One slot on the grid; a family sofa takes two. `col` (from 1) pins it to that column of the hall. */
+export function SkySlot({ wide, col, className = "", children, style, ...rest }: { wide?: boolean; col?: number; className?: string; children: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const at = col ? { gridColumn: `${col} / span ${wide ? 2 : 1}`, ...style } : style;
+  return <button type="button" className={`sky-slot${wide ? " wide" : ""} ${className}`} style={at} {...rest}>{children}</button>;
 }

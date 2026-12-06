@@ -5,7 +5,7 @@ import { RestaurantLogo } from "@/components/RestaurantLogo";
 import { SkyHall, SkyRow, SkySlot } from "@/components/SkyFloor";
 import { TableArt } from "@/components/TableArt";
 import { cleanPhone } from "@/lib/loyalty";
-import { createReservation, dayLabel, floorAt, groupHalls, hallCols, hallRows, slotsFor, timeLabel, type BookingDone, type FloorInfo, type FloorTable } from "@/lib/reserve";
+import { createReservation, dayLabel, floorAt, gridRows, groupHalls, hallGrid, slotsFor, timeLabel, type BookingDone, type FloorInfo, type FloorTable } from "@/lib/reserve";
 import type { Restaurant } from "@/lib/types";
 import { Turnstile, turnstileOn } from "@/components/Turnstile";
 import "./book.css";
@@ -180,18 +180,21 @@ export function BookClient({ restaurant }: { restaurant: Restaurant }) {
 
         <div className="bk-floorhd"><b>Tap a free table</b><span>{free} free{at ? ` at ${timeLabel(at)}` : ""}</span></div>
         <div className="bk-halls">
-          {groupHalls(info.halls, tables, (t) => t.slot).filter((g) => g.tables.length > 0).map((g) => (
-            <SkyHall key={g.hall.name} name={g.hall.name} entry={g.hall.entry} cols={hallCols(g.hall)} compact>
-              {/* the same rows the owner laid out in Seat Reserve */}
-              {hallRows(g.hall, g.tables, (t) => t.slot).filter((r) => r.length > 0).map((rowT, ri) => (
+          {groupHalls(info.halls, tables, (t) => t.slot).filter((g) => g.tables.length > 0).map((g) => {
+            const grid = hallGrid(g.hall, g.tables, (t) => t.slot, (t) => t.shape === "sofa");
+            return (
+            <SkyHall key={g.hall.name} name={g.hall.name} entry={g.hall.entry} cols={grid.cols} compact>
+              {/* the same rows and columns the owner laid out in Seat Reserve */}
+              {gridRows(grid).map((rowT, ri) => (
               <SkyRow key={ri}>
-              {rowT.map((t) => {
+              {rowT.map(({ t, col }) => {
                 const st = stateOf(t);
                 const can = st === "free" || st === "mine";
                 return (
                   <SkySlot
                     key={t.id}
                     wide={t.shape === "sofa"}
+                    col={col}
                     className={`bk-t ${st}`}
                     disabled={!can || !at}
                     onClick={() => setPick(t.id)}
@@ -206,7 +209,8 @@ export function BookClient({ restaurant }: { restaurant: Restaurant }) {
               </SkyRow>
               ))}
             </SkyHall>
-          ))}
+            );
+          })}
         </div>
         <div className="bk-legend">
           <span><i className="free" />Free</span><span><i className="occ" />Occupied now</span><span><i className="booked" />Booked</span><span><i className="mine" />Your pick</span>

@@ -3,22 +3,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SkyHall, SkyRow, SkySlot } from "@/components/SkyFloor";
 import { TableArt } from "@/components/TableArt";
-import { groupHalls, hallCols, hallRows } from "@/lib/reserve";
+import { gridRows, groupHalls, hallGrid } from "@/lib/reserve";
 import { listenLive, staffLiveKey } from "@/lib/live";
 import { staffFloor, staffSeatTable, type SeatedTable, type StaffFloor as Floor, type StaffFloorTable, type StaffStage } from "@/lib/staffFloor";
 import type { StaffSession } from "@/lib/types";
 import "./stafffloor.css";
 
 /*
- * The staff phone's floor (0024): the halls from Seat Reserve, drawn top to
- * bottom with the entry at the bottom — like walking in from the door. Each
+ * The staff phone's floor (0024): the halls from Seat Reserve in the owner's
+ * own rows and columns, entry at the bottom — like walking in from the door. Each
  * table shows its live state; tap one to seat guests and take the order,
  * add to a running table, or book it for later.
  */
 
 const POLL_MS = 15000;      // without live updates
 const POLL_LIVE_MS = 60000; // safety net while live updates are connected (0021)
-const MAX_COLS = 3;         // a phone: up to three tables across (a family sofa takes two)
 
 const STAGE: Record<StaffStage, string> = { free: "Free", seated: "Seated", cooking: "Cooking", ready: "Food ready", bill: "Served" };
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -73,15 +72,15 @@ export function StaffFloor({ staff, onSeat }: { staff: StaffSession; onSeat: (t:
       </div>
       <div className="sf-halls">
         {halls.map((g) => {
-          const cols = Math.min(hallCols(g.hall), MAX_COLS);
+          const grid = hallGrid(g.hall, g.tables, (t) => t.slot ?? 0, (t) => t.shape === "sofa");
           return (
-            <SkyHall key={g.hall.name} name={g.hall.name} entry="bottom" cols={cols}>
-              {hallRows(g.hall, g.tables, (t) => t.slot ?? 0).filter((row) => row.length > 0).map((row, ri) => (
+            <SkyHall key={g.hall.name} name={g.hall.name} entry="bottom" cols={grid.cols} compact>
+              {gridRows(grid).map((row, ri) => (
                 <SkyRow key={ri} label={`${g.hall.name}, row ${ri + 1}`}>
-                  {row.map((t) => {
+                  {row.map(({ t, col }) => {
                     const st = stageOf(t);
                     return (
-                      <SkySlot key={t.id} wide={t.shape === "sofa"} className={`sf-t ${st}${t.session?.called ? " alert" : ""}${openId === t.id ? " sel" : ""}`}
+                      <SkySlot key={t.id} wide={t.shape === "sofa"} col={col} className={`sf-t ${st}${t.session?.called ? " alert" : ""}${openId === t.id ? " sel" : ""}`}
                         onClick={() => { setErr(""); setOpenId(openId === t.id ? null : t.id); }}
                         aria-label={`${t.name}, ${STAGE[st]}`} aria-pressed={openId === t.id}>
                         <TableArt shape={t.shape} name={t.name} seated={!!t.session} />
