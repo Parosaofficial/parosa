@@ -17,6 +17,12 @@ const structured = [
     url: SITE,
     logo: `${SITE}/icon.png`,
     email: "support.parosa@gmail.com",
+    sameAs: [
+      "https://www.instagram.com/parosa_official/",
+      "https://www.linkedin.com/in/parosa-grow-your-bill-ab7722454",
+      "https://x.com/parosa_food",
+      "https://www.youtube.com/@Parosa-QRMenuLoyalty",
+    ],
   },
   {
     "@context": "https://schema.org",
