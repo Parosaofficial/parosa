@@ -19,7 +19,7 @@ const SALES_MAIL =
 
 // The "See Parosa in 2 minutes" video. Paste the YouTube video id (the part after
 // "watch?v=" or "youtu.be/"). While it's empty the section shows a "coming soon" placeholder.
-const YOUTUBE_ID = "";
+const YOUTUBE_ID = "ZAAGPNdPVGg";
 
 // Real owner quotes only. While this is empty the reviews section stays hidden —
 // invented testimonials mislead buyers and breach India's rules on fake reviews.
@@ -30,7 +30,7 @@ const SOCIAL: { name: string; href: string; icon: ReactNode }[] = [
   { name: "Instagram", href: "", icon: <><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.4" cy="6.6" r="1" fill="currentColor" /></> },
   { name: "LinkedIn", href: "", icon: <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M8 10.5V17M8 7.2v.1M11.5 17v-3.6c0-1.6 1-2.7 2.3-2.7s2.2 1 2.2 2.7V17M11.5 10.5V17" /></> },
   { name: "X", href: "", icon: <path d="M4 4l16 16M20 4 4 20" /> },
-  { name: "YouTube", href: YOUTUBE_ID ? `https://www.youtube.com/watch?v=${YOUTUBE_ID}` : "", icon: <><rect x="2.5" y="5.5" width="19" height="13" rx="4" /><path d="m10.2 9.3 4.6 2.7-4.6 2.7Z" fill="currentColor" /></> },
+  { name: "YouTube", href: "https://www.youtube.com/@Parosa-QRMenuLoyalty", icon: <><rect x="2.5" y="5.5" width="19" height="13" rx="4" /><path d="m10.2 9.3 4.6 2.7-4.6 2.7Z" fill="currentColor" /></> },
 ];
 
 const NAV = [
