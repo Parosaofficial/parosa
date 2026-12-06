@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SkyHall, SkyRow, SkySlot } from "@/components/SkyFloor";
 import { TableArt } from "@/components/TableArt";
-import { gridRows, groupHalls, hallGrid } from "@/lib/reserve";
+import { groupHalls } from "@/lib/reserve";
+import { FloorCanvas } from "./FloorCanvas";
 import { listenLive, staffLiveKey } from "@/lib/live";
 import { staffFloor, staffSeatTable, type SeatedTable, type StaffFloor as Floor, type StaffFloorTable, type StaffStage } from "@/lib/staffFloor";
 import type { StaffSession } from "@/lib/types";
@@ -11,7 +11,7 @@ import "./stafffloor.css";
 
 /*
  * The staff phone's floor (0024): the halls from Seat Reserve in the owner's
- * own rows and columns, entry at the bottom — like walking in from the door. Each
+ * own rows and columns as an open plan — zoom, and turn it 90° at a time. Each
  * table shows its live state; tap one to seat guests and take the order,
  * add to a running table, or book it for later.
  */
@@ -70,30 +70,23 @@ export function StaffFloor({ staff, onSeat }: { staff: StaffSession; onSeat: (t:
         <span><b>{busyCount}</b> busy</span><span><b>{floor.tables.length - busyCount}</b> free</span>
         <span className={`sf-live${live ? " on" : ""}`}>{live ? "Live" : "Updating"}</span>
       </div>
-      <div className="sf-halls">
-        {halls.map((g) => {
-          const grid = hallGrid(g.hall, g.tables, (t) => t.slot ?? 0, (t) => t.shape === "sofa");
+      <FloorCanvas
+        halls={halls}
+        slotOf={(t) => t.slot ?? 0}
+        wide={(t) => t.shape === "sofa"}
+        renderTable={(t, deg, vertical) => {
+          const st = stageOf(t);
           return (
-            <SkyHall key={g.hall.name} name={g.hall.name} entry="bottom" cols={grid.cols} compact>
-              {gridRows(grid).map((row, ri) => (
-                <SkyRow key={ri} label={`${g.hall.name}, row ${ri + 1}`}>
-                  {row.map(({ t, col }) => {
-                    const st = stageOf(t);
-                    return (
-                      <SkySlot key={t.id} wide={t.shape === "sofa"} col={col} className={`sf-t ${st}${t.session?.called ? " alert" : ""}${openId === t.id ? " sel" : ""}`}
-                        onClick={() => { setErr(""); setOpenId(openId === t.id ? null : t.id); }}
-                        aria-label={`${t.name}, ${STAGE[st]}`} aria-pressed={openId === t.id}>
-                        <TableArt shape={t.shape} name={t.name} seated={!!t.session} />
-                        <span className="sf-st">{t.session?.called ? "🛎 Calling" : STAGE[st]}</span>
-                      </SkySlot>
-                    );
-                  })}
-                </SkyRow>
-              ))}
-            </SkyHall>
+            <button type="button" className={`sky-slot sf-t ${st}${vertical ? " vert" : ""}${t.session?.called ? " alert" : ""}${openId === t.id ? " sel" : ""}`}
+              style={{ "--turn": `${deg}deg` } as React.CSSProperties}
+              onClick={() => { setErr(""); setOpenId(openId === t.id ? null : t.id); }}
+              aria-label={`${t.name}, ${STAGE[st]}`} aria-pressed={openId === t.id}>
+              <span className={`sf-art${t.shape === "sofa" ? " sofa" : ""}`}><TableArt shape={t.shape} name={t.name} seated={!!t.session} /></span>
+              <span className="sf-st">{t.session?.called ? "🛎 Calling" : STAGE[st]}</span>
+            </button>
           );
-        })}
-      </div>
+        }}
+      />
 
       {open && (
         <div className="sf-sheet" role="dialog" aria-label={`${open.name} actions`}>

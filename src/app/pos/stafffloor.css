@@ -1,11 +1,10 @@
-/* The staff phone's floor (StaffFloor.tsx): halls top to bottom, entry at the bottom */
+/* The staff phone's floor (StaffFloor.tsx + FloorCanvas.tsx): an open plan, zoom and turn */
 .sf{display:grid;gap:12px;padding-bottom:150px}
 .sf-empty{padding:40px 20px;text-align:center;color:var(--muted)}
 .sf-sum{display:flex;gap:14px;align-items:center;font-size:14px;color:var(--ink-2,#6D6264)}
 .sf-sum b{color:var(--ink);font-size:16px}
 .sf-live{margin-left:auto;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;background:#F1ECEC;color:#7A6A6B}
 .sf-live.on{background:#E6F4EC;color:#1F7A45}
-.sf-halls{display:grid;gap:26px}
 .sf-t .sf-st{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;background:#F1ECEC;color:#6D6264;white-space:nowrap}
 .sf-t.seated .fl-top{fill:#E6EFFA;stroke:#1E5FA8}.sf-t.seated .fl-ch.on,.sf-t.seated .fl-sofa.on{fill:#9DBDE3;stroke:#1E5FA8}.sf-t.seated .sf-st{background:#E6EFFA;color:#1E5FA8}
 .sf-t.cooking .fl-top{fill:#FFF4DE;stroke:#A86B00}.sf-t.cooking .fl-ch.on,.sf-t.cooking .fl-sofa.on{fill:#E2C07A;stroke:#A86B00}.sf-t.cooking .sf-st{background:#FFF4DE;color:#A86B00}
@@ -23,3 +22,27 @@
 .sf-btn:disabled{opacity:.7}
 .sf-btn2{display:block;text-align:center;border:1px solid #E6CBCD;color:#5C0F14;font-size:15px;font-weight:700;border-radius:12px;padding:11px;text-decoration:none}
 .sf-err{margin:0;color:#A32D2D;font-size:14px}
+/* the open floor: edge to edge, no card; pinch / − + to zoom, Turn 90° */
+.fc{display:grid;gap:10px}
+.fc-tools{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.fc-tools button{height:44px;min-width:46px;border:1.5px solid #E6CBCD;background:#fff;color:#5C0F14;border-radius:12px;font-family:var(--font-body);font-size:22px;font-weight:800;line-height:1;cursor:pointer}
+.fc-tools .pct{font-size:14px;min-width:66px}
+.fc-tools .turn{display:inline-flex;align-items:center;gap:7px;padding:0 16px;font-size:15px;background:#5C0F14;border-color:#5C0F14;color:#fff}
+.fc-tools .turn svg{width:18px;height:18px}
+.fc-wrap{margin:0 -12px;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;height:calc(100dvh - 290px);min-height:360px;background:#FCFAFA;border-top:1px solid #F0E6E6;border-bottom:1px solid #F0E6E6}
+.fc-size{margin:0 auto}
+.fc-in{display:flex;flex-direction:column;align-items:flex-start;gap:56px;width:max-content;transform-origin:0 0;padding:22px 22px 34px}
+.fc .fc-hall{border:none;border-radius:0;background:transparent;padding:6px 6px 8px}
+.fc .fc-hall.entry-bottom{border-bottom:2px solid #E7D7D8;padding-bottom:30px}
+.fc .fc-hall.entry-top{border-top:2px solid #E7D7D8;padding-top:30px}
+.fc .fc-hall.entry-left{border-left:2px solid #E7D7D8;padding-left:30px}
+.fc .fc-hall.entry-right{border-right:2px solid #E7D7D8;padding-right:30px}
+.fc-name{display:inline-block;margin-bottom:12px;font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#5C0F14;background:#fff;border:1px solid #E7D7D8;border-radius:8px;padding:2px 10px}
+.fc-grid{--fc-cell:100px;--fc-row:116px;display:grid;gap:10px}
+.fc-cell{display:grid;min-width:0;min-height:0}
+.fc .fc-cell .sky-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:100%;padding:4px;border-radius:14px}
+.fc .sf-art{position:relative;flex:1;width:100%;min-height:0;display:grid;place-items:center}
+.fc .sf-art svg{position:absolute;left:50%;top:50%;width:88px;max-width:none;transform:translate(-50%,-50%) rotate(var(--turn,0deg));transition:transform .25s}
+.fc .sf-art.sofa svg{width:176px}
+.fc .sf-art text{transform-box:fill-box;transform-origin:center;transform:rotate(calc(-1 * var(--turn,0deg)))}
+.fc .sf-t .sf-st{font-size:12.5px;padding:2px 8px}
